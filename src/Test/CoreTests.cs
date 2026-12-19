@@ -118,31 +118,36 @@ namespace RamSweep.Test
             public void ParseLatestRelease_WithItsFiles_ReturnsTheFullVersion()
             {
                 string tag;
-                var version = Updater.ParseLatestRelease(@"{""tag_name"":""4.0.6"",""assets"":[{""name"":""RamSweep.exe""},{""name"":""RamSweep.exe.sha256""}]}", "RamSweep.exe", Now, out tag);
+                Updater.ReleaseFiles files;
+                var version = Updater.ParseLatestRelease(@"{""tag_name"":""4.0.6"",""assets"":[{""name"":""RamSweep.exe""},{""name"":""RamSweep.exe.sha256""}]}", "RamSweep.exe", Now, out tag, out files);
 
                 Assert.AreEqual(new Version(4, 0, 6, 0), version);
                 Assert.AreEqual("4.0.6", tag);
+                Assert.AreEqual(Updater.ReleaseFiles.Ready, files);
             }
 
-            [TestCase(@"{""tag_name"":""4.0.6"",""published_at"":""2026-12-19T19:59:07Z"",""assets"":[]}")]
-            [TestCase(@"{""tag_name"":""4.0.6"",""published_at"":""2026-12-19T19:59:07Z"",""assets"":[{""name"":""RamSweep.exe""}]}")]
-            public void ParseLatestRelease_JustPublishedWithoutItsFiles_IsRetriedSoon(string json)
+            [TestCase(@"{""tag_name"":""4.0.6"",""published_at"":""2026-12-19T19:59:07Z"",""assets"":[]}", Updater.ReleaseFiles.Uploading)]
+            [TestCase(@"{""tag_name"":""4.0.6"",""published_at"":""2026-12-19T19:59:07Z"",""assets"":[{""name"":""RamSweep.exe""}]}", Updater.ReleaseFiles.Uploading)]
+            [TestCase(@"{""tag_name"":""4.0.6"",""published_at"":""2026-12-18T19:59:07Z"",""assets"":[{""name"":""RamSweep-Setup.exe""}]}", Updater.ReleaseFiles.Missing)]
+            [TestCase(@"{""tag_name"":""4.0.6"",""assets"":[]}", Updater.ReleaseFiles.Missing)]
+            public void ParseLatestRelease_WithoutItsFiles_SaysWhetherTheyAreComing(string json, Updater.ReleaseFiles expected)
             {
                 string tag;
+                Updater.ReleaseFiles files;
 
-                Assert.IsNull(Updater.ParseLatestRelease(json, "RamSweep.exe", Now, out tag));
-                Assert.AreEqual("4.0.6", tag);
+                Assert.AreEqual(new Version(4, 0, 6, 0), Updater.ParseLatestRelease(json, "RamSweep.exe", Now, out tag, out files));
+                Assert.AreEqual(expected, files);
             }
 
-            [TestCase(@"{""tag_name"":""4.0.6"",""published_at"":""2026-12-18T19:59:07Z"",""assets"":[{""name"":""RamSweep-Setup.exe""}]}")]
             [TestCase(null)]
             [TestCase("")]
             [TestCase(@"{""message"":""API rate limit exceeded""}")]
-            public void ParseLatestRelease_NothingToDownload_ReturnsNothing(string json)
+            public void ParseLatestRelease_NoRelease_ReturnsNothing(string json)
             {
                 string tag;
+                Updater.ReleaseFiles files;
 
-                Assert.IsNull(Updater.ParseLatestRelease(json, "RamSweep.exe", Now, out tag));
+                Assert.IsNull(Updater.ParseLatestRelease(json, "RamSweep.exe", Now, out tag, out files));
                 Assert.IsNull(tag);
             }
 

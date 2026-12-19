@@ -424,19 +424,28 @@ namespace RamSweep
                 return;
 
             string? tag;
-            var newestVersion = ParseLatestRelease(e.Result, Constants.App.Repository.ExeAssetName, DateTimeOffset.Now, out tag);
+            ReleaseFiles files;
+            var newestVersion = ParseLatestRelease(e.Result, Constants.App.Repository.ExeAssetName, DateTimeOffset.Now, out tag, out files);
 
             if (newestVersion == null)
-            {
-                // A release without its files yet is still being published
-                if (tag != null)
-                    RetrySoon();
-
                 return;
-            }
 
             if (App.Version >= newestVersion)
             {
+                Reset();
+                return;
+            }
+
+            if (files == ReleaseFiles.Uploading)
+            {
+                RetrySoon();
+                return;
+            }
+
+            // Releases do not publish this build's file (README: download once by hand)
+            if (files == ReleaseFiles.Missing)
+            {
+                SuggestManualDownload(new UpdateInfo { NewestVersion = newestVersion });
                 Reset();
                 return;
             }
@@ -458,16 +467,33 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Reads the latest release from the GitHub API: its version, only once the app and its checksum are uploaded.
+        /// Whether a release has the files this build updates from.
+        /// </summary>
+        public enum ReleaseFiles
+        {
+            /// <summary>Both files are uploaded.</summary>
+            Ready,
+
+            /// <summary>Published in the last hour: the files may still be uploading.</summary>
+            Uploading,
+
+            /// <summary>Not coming: releases do not publish this build.</summary>
+            Missing
+        }
+
+        /// <summary>
+        /// Reads the latest release from the GitHub API.
         /// </summary>
         /// <param name="json">The API response.</param>
         /// <param name="exeAssetName">The file this build updates from.</param>
         /// <param name="now">The current time.</param>
-        /// <param name="tag">The release tag; with no version, set only while the release was published in the last hour (its files may still be uploading).</param>
-        /// <returns>The version (four parts), or <c>null</c> when there is no tag or the files are missing.</returns>
-        internal static Version? ParseLatestRelease(string? json, string exeAssetName, DateTimeOffset now, out string? tag)
+        /// <param name="tag">The release tag.</param>
+        /// <param name="files">Whether the app and its checksum are uploaded.</param>
+        /// <returns>The version (four parts), or <c>null</c> when there is no release.</returns>
+        internal static Version? ParseLatestRelease(string? json, string exeAssetName, DateTimeOffset now, out string? tag, out ReleaseFiles files)
         {
             tag = null;
+            files = ReleaseFiles.Missing;
 
             var tagMatch = Regex.Match(json ?? string.Empty, @"""tag_name""\s*:\s*""v?(\d+(?:\.\d+){1,3})""");
 
@@ -476,19 +502,17 @@ namespace RamSweep
 
             tag = tagMatch.Value.Substring(tagMatch.Value.LastIndexOf(':') + 1).Trim().Trim('"');
 
-            foreach (var asset in new[] { exeAssetName, exeAssetName + ".sha256" })
+            if (new[] { exeAssetName, exeAssetName + ".sha256" }.All(asset => Regex.IsMatch(json!, @"""name""\s*:\s*""" + Regex.Escape(asset) + @"""")))
             {
-                if (!Regex.IsMatch(json!, @"""name""\s*:\s*""" + Regex.Escape(asset) + @""""))
-                {
-                    // A release that never gets this file (another build's) is not checked again before the usual interval
-                    var published = Regex.Match(json!, @"""published_at""\s*:\s*""([^""]+)""");
-                    DateTimeOffset publishedAt;
+                files = ReleaseFiles.Ready;
+            }
+            else
+            {
+                var published = Regex.Match(json!, @"""published_at""\s*:\s*""([^""]+)""");
+                DateTimeOffset publishedAt;
 
-                    if (!published.Success || !DateTimeOffset.TryParse(published.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out publishedAt) || now - publishedAt > TimeSpan.FromHours(1))
-                        tag = null;
-
-                    return null;
-                }
+                if (published.Success && DateTimeOffset.TryParse(published.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out publishedAt) && now - publishedAt <= TimeSpan.FromHours(1))
+                    files = ReleaseFiles.Uploading;
             }
 
             var version = Version.Parse(tagMatch.Groups[1].Value);
