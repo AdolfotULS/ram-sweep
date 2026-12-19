@@ -917,7 +917,10 @@ namespace RamSweep
 
                 // Running elevated: an exe updated by 3.0.34 or earlier still has the download folder's permissions
                 if (startupType == Enums.StartupType.App)
+                {
                     Updater.RepairUpdatedFileAccess(Path);
+                    Updater.SyncInstalledVersion(Path);
+                }
 
                 if (commandLine.IsVersionUpdate)
                     _notifications.Add(string.Format(Localizer.Culture, Localizer.String.UpdatedToVersion, string.Format(Localizer.Culture, Constants.App.VersionFormat, Version.Major, Version.Minor, Version.Build)));

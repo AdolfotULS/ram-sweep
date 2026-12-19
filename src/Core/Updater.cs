@@ -34,6 +34,7 @@ namespace RamSweep
             public string[]? Args { get; set; }
             public Version? NewestVersion { get; set; }
             public string? Sha256 { get; set; }
+            public string? Tag { get; set; }
             public string? TargetPath { get; set; }
             public string? TempDirectory { get; set; }
             public string? TempFile { get; set; }
@@ -185,7 +186,7 @@ namespace RamSweep
             }
 
             // _client is assigned in Update() before any download starts; Reset() clears it only when the update flow ends
-            _client!.DownloadFileAsync(Constants.App.Repository.LatestExeUri, updateInfo.TempFile, updateInfo);
+            _client!.DownloadFileAsync(Constants.App.Repository.ReleaseAssetUri(updateInfo.Tag!, Constants.App.Repository.ExeAssetName), updateInfo.TempFile, updateInfo);
         }
 
         /// <summary>
@@ -215,14 +216,11 @@ namespace RamSweep
                     return;
                 }
 
-                // The version check reads main, which is ahead of the release for the few minutes it takes to publish: try again later, quietly
+                // Safety net: a release still being published can serve the previous file for a moment
                 if (AssemblyName.GetAssemblyName(updateInfo.TempFile).Version < updateInfo.NewestVersion)
                 {
-                    Logger.Information("Update postponed: the release is not published yet.");
-
-                    _lastCheck = DateTimeOffset.Now.AddHours(-Constants.App.AutoUpdateInterval).AddMinutes(10);
                     DeleteTempDirectory(updateInfo);
-                    Reset();
+                    RetrySoon();
                     return;
                 }
 
@@ -425,13 +423,17 @@ namespace RamSweep
             if (e.Cancelled)
                 return;
 
-            var assemblyInfo = e.Result;
-            var assemblyVersionMatch = Regex.Match(assemblyInfo, @"AssemblyVersion\(""(.*)""\)\]");
+            string? tag;
+            var newestVersion = ParseLatestRelease(e.Result, Constants.App.Repository.ExeAssetName, DateTimeOffset.Now, out tag);
 
-            if (!assemblyVersionMatch.Success)
+            if (newestVersion == null)
+            {
+                // A release without its files yet is still being published
+                if (tag != null)
+                    RetrySoon();
+
                 return;
-
-            var newestVersion = Version.Parse(assemblyVersionMatch.Groups[1].Value);
+            }
 
             if (App.Version >= newestVersion)
             {
@@ -440,6 +442,7 @@ namespace RamSweep
             }
 
             updateInfo.NewestVersion = newestVersion;
+            updateInfo.Tag = tag;
 
             // Ask first: closing the app to install without warning looks like a crash
             _offeredUpdate = updateInfo;
@@ -452,6 +455,93 @@ namespace RamSweep
                 Localizer.String.Later,
                 Postpone
             );
+        }
+
+        /// <summary>
+        /// Reads the latest release from the GitHub API: its version, only once the app and its checksum are uploaded.
+        /// </summary>
+        /// <param name="json">The API response.</param>
+        /// <param name="exeAssetName">The file this build updates from.</param>
+        /// <param name="now">The current time.</param>
+        /// <param name="tag">The release tag; with no version, set only while the release was published in the last hour (its files may still be uploading).</param>
+        /// <returns>The version (four parts), or <c>null</c> when there is no tag or the files are missing.</returns>
+        internal static Version? ParseLatestRelease(string? json, string exeAssetName, DateTimeOffset now, out string? tag)
+        {
+            tag = null;
+
+            var tagMatch = Regex.Match(json ?? string.Empty, @"""tag_name""\s*:\s*""v?(\d+(?:\.\d+){1,3})""");
+
+            if (!tagMatch.Success)
+                return null;
+
+            tag = tagMatch.Value.Substring(tagMatch.Value.LastIndexOf(':') + 1).Trim().Trim('"');
+
+            foreach (var asset in new[] { exeAssetName, exeAssetName + ".sha256" })
+            {
+                if (!Regex.IsMatch(json!, @"""name""\s*:\s*""" + Regex.Escape(asset) + @""""))
+                {
+                    // A release that never gets this file (another build's) is not checked again before the usual interval
+                    var published = Regex.Match(json!, @"""published_at""\s*:\s*""([^""]+)""");
+                    DateTimeOffset publishedAt;
+
+                    if (!published.Success || !DateTimeOffset.TryParse(published.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out publishedAt) || now - publishedAt > TimeSpan.FromHours(1))
+                        tag = null;
+
+                    return null;
+                }
+            }
+
+            var version = Version.Parse(tagMatch.Groups[1].Value);
+
+            // "4.0.5" must equal the downloaded file's 4.0.5.0
+            return new Version(version.Major, version.Minor, Math.Max(version.Build, 0), Math.Max(version.Revision, 0));
+        }
+
+        /// <summary>
+        /// The release is not ready to download yet: checks again in a few minutes, without telling the user.
+        /// </summary>
+        private static void RetrySoon()
+        {
+            Logger.Information("Update postponed: the release is not published yet.");
+
+            _lastCheck = DateTimeOffset.Now.AddHours(-Constants.App.AutoUpdateInterval).AddMinutes(10);
+            Reset();
+        }
+
+        /// <summary>
+        /// The updater replaces the exe but not the installer's entry, so Windows (Installed apps, uninstall) kept showing the installed version.
+        /// </summary>
+        /// <param name="path">The running exe.</param>
+        internal static void SyncInstalledVersion(string path)
+        {
+            try
+            {
+                // Written by the installer (installer/RamSweep.iss, AppId)
+                using (var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{C7F29A45-8B3E-4D2F-9A1C-5E7B2D4F8C6A}_is1", true))
+                {
+                    if (key == null)
+                        return;
+
+                    // A portable copy elsewhere must not rename the installed version
+                    var installLocation = key.GetValue("InstallLocation") as string;
+
+                    if (string.IsNullOrEmpty(installLocation) || !string.Equals(Path.GetFullPath(installLocation).TrimEnd('\\'), Path.GetDirectoryName(Path.GetFullPath(path)), StringComparison.OrdinalIgnoreCase))
+                        return;
+
+                    var version = App.Version.ToString();
+
+                    if (!string.Equals(key.GetValue("DisplayVersion") as string, version, StringComparison.Ordinal))
+                    {
+                        key.SetValue("DisplayVersion", version);
+                        key.SetValue("MajorVersion", App.Version.Major, Microsoft.Win32.RegistryValueKind.DWord);
+                        key.SetValue("MinorVersion", App.Version.Minor, Microsoft.Win32.RegistryValueKind.DWord);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Debug(ex);
+            }
         }
 
         private static string FormatVersion(Version version)
@@ -481,7 +571,7 @@ namespace RamSweep
 
                 DependencyInjection.Container.Resolve<INotificationService>().Notify(string.Format(Localizer.Culture, Localizer.String.Updating, FormatVersion(updateInfo.NewestVersion)), null, 30, Enums.Icon.Notification.Information);
 
-                _client.DownloadStringAsync(Constants.App.Repository.LatestSha256Uri, updateInfo);
+                _client.DownloadStringAsync(Constants.App.Repository.ReleaseAssetUri(updateInfo.Tag!, Constants.App.Repository.ExeAssetName + ".sha256"), updateInfo);
             }
             catch (Exception ex)
             {
@@ -623,6 +713,8 @@ namespace RamSweep
                 Reset();
 
                 _client = new WebClient();
+                // The GitHub API refuses requests without one
+                _client.Headers[HttpRequestHeader.UserAgent] = Constants.App.Name;
                 _client.DownloadFileCompleted += new AsyncCompletedEventHandler(OnFileDownloadCompleted);
                 _client.DownloadStringCompleted += new DownloadStringCompletedEventHandler(OnStringDownloadCompleted);
 
@@ -630,7 +722,7 @@ namespace RamSweep
                 ServicePointManager.Expect100Continue = true;
                 EnableTls();
 
-                _client.DownloadStringAsync(Constants.App.Repository.AssemblyInfoUri, new UpdateInfo { Args = args ?? new string[0] });
+                _client.DownloadStringAsync(Constants.App.Repository.LatestReleaseApiUri, new UpdateInfo { Args = args ?? new string[0] });
             }
             catch (Exception ex)
             {
