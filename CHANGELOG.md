@@ -4,6 +4,12 @@ Version numbers are `major.minor.patch`. A **major** version changes the require
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 4.0.4
+
+**2026-12-19**
+
+- Fixed: hovering over an option showed its description on one very wide line; descriptions now wrap at a readable width
+
 ### 4.0.3
 
 **2026-12-19**

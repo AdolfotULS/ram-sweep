@@ -380,7 +380,7 @@
                                         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
                                         <Setter Property="ToolTip">
                                             <Setter.Value>
-                                                <ToolTip MaxWidth="320">
+                                                <ToolTip>
                                                     <TextBlock Text="{Binding ToolTip}"
                                                                TextWrapping="Wrap" />
                                                 </ToolTip>

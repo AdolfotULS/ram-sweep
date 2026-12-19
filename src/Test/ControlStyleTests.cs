@@ -38,6 +38,20 @@ namespace RamSweep.Test
         }
 
         [Test]
+        public void ToolTip_LongText_WrapsWithinMaxWidth()
+        {
+            var resources = ScreenshotTests.LoadAppResources(includeViewModelLocator: false);
+            var toolTip = new ToolTip { Content = string.Join(" ", Enumerable.Repeat("Frees the memory of every process that is not in use", 8)) };
+
+            toolTip.Resources.MergedDictionaries.Add(resources);
+            toolTip.Style = (Style)resources[typeof(ToolTip)];
+            toolTip.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+
+            Assert.That(toolTip.DesiredSize.Width, Is.LessThanOrEqualTo(320));
+            Assert.That(toolTip.DesiredSize.Height, Is.GreaterThan(3 * toolTip.FontSize), "The text wraps onto several lines.");
+        }
+
+        [Test]
         public void SegmentedTabControl_RendersIconTabsAndSwitchesContent()
         {
             var resources = ScreenshotTests.LoadAppResources(includeViewModelLocator: false);
