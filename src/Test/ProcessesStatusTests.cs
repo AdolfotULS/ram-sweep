@@ -493,7 +493,7 @@ namespace RamSweep.Test
                 apps.Apply(new[] { Group("a", 300) }, new HashSet<string>());
                 var item = apps.Items[0];
 
-                Assert.IsNull(item.FreeToolTip);
+                Assert.AreEqual(Localizer.String.FreeAppMemory, item.FreeToolTip);
                 Assert.IsTrue(item.FreeCommand.CanExecute(null));
 
                 item.IsProtected = true;
@@ -504,7 +504,7 @@ namespace RamSweep.Test
                 item.SetProtectedSilently(false);
 
                 Assert.IsTrue(item.FreeCommand.CanExecute(null));
-                Assert.IsNull(item.FreeToolTip);
+                Assert.AreEqual(Localizer.String.FreeAppMemory, item.FreeToolTip);
             }
 
             [Test]

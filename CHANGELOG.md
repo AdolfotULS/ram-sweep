@@ -9,6 +9,14 @@ Versions up to 3.0.8 come from the [original project](https://github.com/IgorMun
 **2026-12-19**
 
 - Fixed: hovering over an option showed its description on one very wide line; descriptions now wrap at a readable width
+- Fixed: in compact mode a long preset name pushed the Optimize button out of the window; the preset selector now has a maximum width and cuts long names with "…"
+- Fixed: a long process name pushed its remove button out of the list, so it could not be removed; long names are now cut with "…" and shown in full on hover
+- Fixed: pasting a full path (such as `"C:\Program Files\obs-studio\bin\64bit\obs64.exe"`) in a process list saved the whole path, which never matched any process; only the process name is kept now, and entries saved that way are corrected
+- Fixed: in compact mode, and with long translations or large text, the free memory value was cut at the right edge; used and free memory now wrap onto a second line instead
+- Fixed: during an optimization a long step name ran under the progress counter
+- Fixed: memory just under the next unit showed as "1024 MB" instead of "1 GB"
+- The Free memory button in the Apps tab is now an icon (with its name on hover), so long translations and large text leave room for the app name
+- The notification area tooltip, when too long, ends at a whole word with "…"; field labels in Settings wrap instead of being cut, and the confirmation dialog wraps long messages
 
 ### 4.0.3
 

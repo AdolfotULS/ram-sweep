@@ -631,6 +631,49 @@ namespace RamSweep.Test
                 Assert.IsTrue(result.Key > 0);
             }
 
+            [TestCase(1073741823L, 1.0, Enums.Memory.Unit.GB)]
+            [TestCase(1073689396L, 1.0, Enums.Memory.Unit.GB)]
+            [TestCase(1073636966L, 1023.9, Enums.Memory.Unit.MB)]
+            [TestCase(1048575L, 1.0, Enums.Memory.Unit.MB)]
+            public void ToMemoryUnit_JustBelowTheNextUnit_NeverReads1024(long bytes, double expected, Enums.Memory.Unit unit)
+            {
+                var result = bytes.ToMemoryUnit();
+
+                Assert.AreEqual(unit, result.Value);
+                Assert.AreEqual(expected, Math.Round(result.Key, 1));
+            }
+
+            [TestCase("C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe", "obs64")]
+            [TestCase("\"C:\\Program Files\\Microsoft VS Code\\Code.exe\"", "code")]
+            [TestCase("D:/Games/steam.exe", "steam")]
+            [TestCase("Code - Insiders.exe", "code - insiders")]
+            [TestCase("C:\\Tools\\", null)]
+            [TestCase("\"\"", null)]
+            public void NormalizeProcessName_PastedPath_KeepsTheProcessName(string input, string expected)
+            {
+                Assert.AreEqual(expected, Settings.NormalizeProcessName(input));
+            }
+
+            [Test]
+            public void NormalizeProcessName_LongerThanAFileName_IsRejected()
+            {
+                Assert.IsNull(Settings.NormalizeProcessName(new string('a', Settings.MaxProcessNameLength + 1)));
+                Assert.AreEqual(Settings.MaxProcessNameLength, Settings.NormalizeProcessName(new string('a', Settings.MaxProcessNameLength)).Length);
+            }
+
+            [Test]
+            public void TruncateTrayText_LongText_CutsAtAWordWithEllipsis()
+            {
+                var text = "பௌதீக நினைவகம்: 78%" + Environment.NewLine + "மெய்நிகர் நினைவகம் பயன்படுத்தப்பட்டது மிக நீண்ட உரை: 45%";
+                var result = NotificationService.TruncateTrayText(text);
+
+                Assert.That(result.Length, Is.LessThanOrEqualTo(63));
+                Assert.That(result, Does.EndWith("…"));
+                Assert.That(text, Does.StartWith(result.TrimEnd('…')));
+                Assert.That(text[result.Length - 1], Is.EqualTo(' ').Or.EqualTo('\r').Or.EqualTo('\n').Or.EqualTo(':'), "The cut falls between words.");
+                Assert.AreEqual("short", NotificationService.TruncateTrayText("short"));
+            }
+
             [Test]
             public void ToMemoryUnit_WithZeroValue_HandlesCorrectly()
             {

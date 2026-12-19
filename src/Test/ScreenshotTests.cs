@@ -144,6 +144,105 @@ namespace RamSweep.Test
         }
 
         /// <summary>
+        /// Renders the window with the worst realistic data (a long process name, a pasted path, a preset name at the 50-character limit,
+        /// long translations at the largest text size) and checks that every action stays reachable. The images go to WMC_SCREENSHOT_DIR or the work directory.
+        /// </summary>
+        [TestCase("en", 12)]
+        [TestCase("ru", 18)]
+        [TestCase("ta", 18)]
+        [TestCase("bg", 18)]
+        public void RenderWorstCase(string culture, double fontSize)
+        {
+            var previousStore = Settings.Store;
+            Settings.Store = new MemorySettingsStore();
+
+            try
+            {
+                Settings.Reset();
+                Settings.ThemeMode = Enums.ThemeMode.Dark;
+                Settings.Save();
+
+                PrepareApplication(Enums.ThemeMode.Dark);
+
+                var directory = Environment.GetEnvironmentVariable("WMC_SCREENSHOT_DIR");
+
+                if (string.IsNullOrEmpty(directory))
+                    directory = TestContext.CurrentContext.WorkDirectory;
+
+                var window = new MainWindow();
+                var viewModel = (MainViewModel)window.DataContext;
+                var name = "worst-case-" + culture + "-" + fontSize.ToString(CultureInfo.InvariantCulture);
+
+                try
+                {
+                    viewModel.Language = Localizer.Languages.First(language => language.Name.StartsWith(culture, StringComparison.OrdinalIgnoreCase));
+                    viewModel.FontSize = fontSize;
+                    viewModel.AddProcessToExclusionListCommand.Execute("Lenovo.Modern.ImController.PluginHost.Device");
+                    viewModel.AddProcessToExclusionListCommand.Execute("\"C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe\"");
+                    viewModel.AddProcessToStartListCommand.Execute("Lenovo.Modern.ImController.PluginHost.Device");
+                    viewModel.NewPresetName = "Trabajo – Visual Studio + Docker + Teams + Chrome";
+                    viewModel.SavePresetCommand.Execute(null);
+                    viewModel.SelectedProcess = string.Empty;
+
+                    CollectionAssert.Contains(Settings.ProcessExclusionList, "obs64", "A pasted path keeps only the process name.");
+
+                    viewModel.SelectedTab = 1;
+                    Render(window, Path.Combine(directory, name + "-automation.png"));
+
+                    foreach (var listName in new[] { "ProcessExclusionList", "ProcessStartList" })
+                    {
+                        var list = (FrameworkElement)window.FindName(listName);
+
+                        foreach (var button in Descendants<System.Windows.Controls.Button>(list))
+                        {
+                            var right = button.TransformToAncestor(list).Transform(new Point(button.ActualWidth, 0)).X;
+
+                            Assert.That(right, Is.LessThanOrEqualTo(list.ActualWidth + 0.5), listName + ": the remove button of a chip stays inside the list.");
+                        }
+                    }
+
+                    viewModel.SelectedTab = 4;
+                    ShowTabData(viewModel, "apps");
+                    Render(window, Path.Combine(directory, name + "-apps.png"));
+
+                    viewModel.ShowVirtualMemory = true;
+                    viewModel.CompactMode = true;
+                    Render(window, Path.Combine(directory, name + "-compact.png"));
+
+                    var optimize = (FrameworkElement)window.FindName("Optimize");
+
+                    Assert.That(optimize.ActualWidth, Is.GreaterThanOrEqualTo(80), "Optimize keeps its room next to a long preset name in compact mode.");
+                }
+                finally
+                {
+                    viewModel.CompactMode = false;
+                    viewModel.Language = Localizer.Languages.First(language => language.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase));
+                    viewModel.Dispose();
+                    window.Close();
+                }
+            }
+            finally
+            {
+                Settings.Store = previousStore;
+                Settings.Load();
+            }
+        }
+
+        private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+
+                if (child is T match)
+                    yield return match;
+
+                foreach (var descendant in Descendants<T>(child))
+                    yield return descendant;
+            }
+        }
+
+        /// <summary>
         /// Renders the Tray icon tab with the background color picker open: the popup is drawn under its chip, as on screen. Dark goes to the documentation, light to the work directory.
         /// </summary>
         [TestCase(Enums.ThemeMode.Dark)]
