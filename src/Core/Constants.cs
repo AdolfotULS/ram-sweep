@@ -170,20 +170,22 @@ namespace RamSweep
             {
                 // Each build updates from its own release asset: the .NET 10 one is self-contained (no runtime needed)
 #if NETFRAMEWORK
-                private const string ExeAssetName = "RamSweep.exe";
+                public const string ExeAssetName = "RamSweep.exe";
 #else
-                private const string ExeAssetName = "RamSweep-SelfContained.exe";
+                public const string ExeAssetName = "RamSweep-SelfContained.exe";
 #endif
                 private const string GitHub = "https://github.com/AdolfotULS/ram-sweep";
-                private const string GitHubRaw = "https://raw.githubusercontent.com/AdolfotULS/ram-sweep/main";
 
                 public static readonly Uri AboutUri = new Uri(GitHub + "?tab=readme-ov-file#ramsweep");
-                public static readonly Uri AssemblyInfoUri = new Uri(GitHubRaw + "/src/Properties/AssemblyInfo.cs");
                 public static readonly Uri DownloadUri = new Uri(GitHub + "?tab=readme-ov-file#get-the-app");
                 public static readonly Uri LatestReleaseUri = new Uri(GitHub + "/releases/latest");
-                public static readonly Uri LatestExeUri = new Uri(GitHub + "/releases/latest/download/" + ExeAssetName);
-                public static readonly Uri LatestSha256Uri = new Uri(GitHub + "/releases/latest/download/" + ExeAssetName + ".sha256");
+                public static readonly Uri LatestReleaseApiUri = new Uri("https://api.github.com/repos/AdolfotULS/ram-sweep/releases/latest");
                 public static readonly Uri Uri = new Uri(GitHub);
+
+                public static Uri ReleaseAssetUri(string tag, string assetName)
+                {
+                    return new Uri(GitHub + "/releases/download/" + Uri.EscapeDataString(tag) + "/" + assetName);
+                }
 
             }
         }

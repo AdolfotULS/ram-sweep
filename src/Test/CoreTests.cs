@@ -1,4 +1,4 @@
-using NUnit.Framework;
+﻿using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -107,11 +107,48 @@ namespace RamSweep.Test
             }
 
             [Test]
-            public void App_Repository_LatestExeUri_IsValid()
+            public void App_Repository_ReleaseAssetUri_PointsToThatRelease()
             {
-                Assert.IsNotNull(Constants.App.Repository.LatestExeUri);
-                Assert.IsTrue(Constants.App.Repository.LatestExeUri.IsAbsoluteUri);
-                Assert.IsTrue(Constants.App.Repository.LatestExeUri.ToString().Contains("releases/latest"));
+                Assert.AreEqual("https://github.com/AdolfotULS/ram-sweep/releases/download/4.0.6/RamSweep.exe", Constants.App.Repository.ReleaseAssetUri("4.0.6", "RamSweep.exe").AbsoluteUri);
+            }
+
+            private static readonly DateTimeOffset Now = new DateTimeOffset(2026, 12, 19, 20, 5, 0, TimeSpan.Zero);
+
+            [Test]
+            public void ParseLatestRelease_WithItsFiles_ReturnsTheFullVersion()
+            {
+                string tag;
+                Updater.ReleaseFiles files;
+                var version = Updater.ParseLatestRelease(@"{""tag_name"":""4.0.6"",""assets"":[{""name"":""RamSweep.exe""},{""name"":""RamSweep.exe.sha256""}]}", "RamSweep.exe", Now, out tag, out files);
+
+                Assert.AreEqual(new Version(4, 0, 6, 0), version);
+                Assert.AreEqual("4.0.6", tag);
+                Assert.AreEqual(Updater.ReleaseFiles.Ready, files);
+            }
+
+            [TestCase(@"{""tag_name"":""4.0.6"",""published_at"":""2026-12-19T19:59:07Z"",""assets"":[]}", Updater.ReleaseFiles.Uploading)]
+            [TestCase(@"{""tag_name"":""4.0.6"",""published_at"":""2026-12-19T19:59:07Z"",""assets"":[{""name"":""RamSweep.exe""}]}", Updater.ReleaseFiles.Uploading)]
+            [TestCase(@"{""tag_name"":""4.0.6"",""published_at"":""2026-12-18T19:59:07Z"",""assets"":[{""name"":""RamSweep-Setup.exe""}]}", Updater.ReleaseFiles.Missing)]
+            [TestCase(@"{""tag_name"":""4.0.6"",""assets"":[]}", Updater.ReleaseFiles.Missing)]
+            public void ParseLatestRelease_WithoutItsFiles_SaysWhetherTheyAreComing(string json, Updater.ReleaseFiles expected)
+            {
+                string tag;
+                Updater.ReleaseFiles files;
+
+                Assert.AreEqual(new Version(4, 0, 6, 0), Updater.ParseLatestRelease(json, "RamSweep.exe", Now, out tag, out files));
+                Assert.AreEqual(expected, files);
+            }
+
+            [TestCase(null)]
+            [TestCase("")]
+            [TestCase(@"{""message"":""API rate limit exceeded""}")]
+            public void ParseLatestRelease_NoRelease_ReturnsNothing(string json)
+            {
+                string tag;
+                Updater.ReleaseFiles files;
+
+                Assert.IsNull(Updater.ParseLatestRelease(json, "RamSweep.exe", Now, out tag, out files));
+                Assert.IsNull(tag);
             }
 
             [Test]

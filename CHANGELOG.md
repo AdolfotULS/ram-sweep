@@ -4,6 +4,13 @@ Version numbers are `major.minor.patch`. A **major** version changes the require
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 4.0.6
+
+**2026-12-19**
+
+- Fixed: the app could announce a new version a few minutes before it could be downloaded; it now checks the published release itself and offers it only once its files are there
+- Fixed: after an automatic update, Installed apps in Windows (and its uninstall entry) still showed the version first installed; it now shows the running version
+
 ### 4.0.5
 
 **2026-12-19**
