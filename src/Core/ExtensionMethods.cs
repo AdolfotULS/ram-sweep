@@ -282,8 +282,16 @@ namespace RamSweep
                 return new KeyValuePair<double, Enums.Memory.Unit>(obj, Enums.Memory.Unit.B);
 
             var mag = (int)Math.Log(obj, 1024);
+            var value = obj / Math.Pow(1024, mag);
 
-            return new KeyValuePair<double, Enums.Memory.Unit>(obj / Math.Pow(1024, mag), (Enums.Memory.Unit)mag);
+            // Shown with one decimal: 1023.95 MB and up would read "1024 MB"
+            if (value >= 1023.95 && mag < (int)Enums.Memory.Unit.YB)
+            {
+                mag++;
+                value /= 1024;
+            }
+
+            return new KeyValuePair<double, Enums.Memory.Unit>(value, (Enums.Memory.Unit)mag);
         }
     }
 }

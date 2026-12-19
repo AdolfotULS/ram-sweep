@@ -541,6 +541,25 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Fits a text in the 63 characters of the tray icon tooltip: cut at the last space and ended with "…", never in the middle of a word.
+        /// </summary>
+        internal static string TruncateTrayText(string text)
+        {
+            const int maxLength = 63;
+
+            if (text.Length <= maxLength)
+                return text;
+
+            var cut = text.Substring(0, maxLength - 1);
+            var space = cut.LastIndexOfAny(new[] { ' ', '\n' });
+
+            if (space > 0)
+                cut = cut.Substring(0, space);
+
+            return cut.TrimEnd(' ', '\r', '\n', ':', ',') + "…";
+        }
+
+        /// <summary>
         /// Gets the tray icon tooltip text based on memory usage and optimization state
         /// </summary>
         /// <param name="memory">The memory information</param>
@@ -567,11 +586,7 @@ namespace RamSweep
                 if (!isOptimizing && pausedUntil.HasValue)
                     text = text.Split('\n')[0].TrimEnd('\r') + Environment.NewLine + GetPausedText(pausedUntil.Value);
 
-                // Truncate to 63 characters
-                if (text.Length > 63)
-                    text = text.Substring(0, 63);
-
-                return text;
+                return TruncateTrayText(text);
             }
             catch
             {

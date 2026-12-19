@@ -31,8 +31,10 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
+            <!-- The window sizes to its content: without a width limit a long message stays on one line as wide as the screen -->
             <TextBlock FontWeight="Normal"
                        Grid.Row="0"
+                       MaxWidth="420"
                        Text="{Binding Message}"
                        TextWrapping="Wrap" />
             <StackPanel Grid.Row="1"

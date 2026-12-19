@@ -36,10 +36,10 @@ namespace RamSweep
         /// <summary>Gets the name shown.</summary>
         public string DisplayName { get; }
 
-        /// <summary>Gets the tooltip of the Free memory button: why it is disabled when the app is protected; <c>null</c> otherwise.</summary>
-        public string? FreeToolTip
+        /// <summary>Gets the tooltip of the Free memory icon button: why it is disabled when the app is protected; what it does otherwise.</summary>
+        public string FreeToolTip
         {
-            get { return !IsSystem && IsProtected ? Localizer.String.ProtectedAppNoFree : null; }
+            get { return !IsSystem && IsProtected ? Localizer.String.ProtectedAppNoFree : Localizer.String.FreeAppMemory; }
         }
 
         /// <summary>Gets the command that frees the memory of the app.</summary>

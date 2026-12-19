@@ -1139,6 +1139,8 @@
                 <Setter Property="FontSize" Value="{DynamicResource FontSizeBodySm}" />
                 <Setter Property="Foreground" Value="{DynamicResource OnSurface}" />
                 <Setter Property="HasDropShadow" Value="False" />
+                <!-- Without a width limit the wrapping text stays on one line as wide as the screen -->
+                <Setter Property="MaxWidth" Value="320" />
                 <Setter Property="Padding" Value="8, 4, 8, 4" />
                 <Setter Property="Template">
                     <Setter.Value>

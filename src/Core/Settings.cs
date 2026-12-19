@@ -69,6 +69,11 @@ namespace RamSweep
         /// </summary>
         public const int MaxAwayMaintenanceMinutes = 60;
 
+        /// <summary>
+        /// Longest process name <see cref="NormalizeProcessName" /> accepts: the longest Windows file name.
+        /// </summary>
+        public const int MaxProcessNameLength = 255;
+
         public static bool AlwaysOnTop { get; set; }
 
         /// <summary>
@@ -287,19 +292,25 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Normalizes a process name for the exclusion list: trims it, strips a trailing ".exe" and lowercases it (invariant).
-        /// Inner spaces are kept (e.g. "Code - Insiders").
+        /// Normalizes a process name for the exclusion list: trims it, keeps only the file name of a pasted path (with or without quotes),
+        /// strips a trailing ".exe" and lowercases it (invariant). Inner spaces are kept (e.g. "Code - Insiders").
         /// </summary>
+        /// <returns>The normalized name; <c>null</c> when nothing is left or it is longer than a Windows file name.</returns>
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "Process names are stored lowercase (existing registry format)")]
         public static string? NormalizeProcessName(string? process)
         {
             if (process is null || string.IsNullOrWhiteSpace(process))
                 return null;
 
-            var name = process.Trim();
+            var name = process.Trim().Trim('"').Trim();
+
+            name = name.Substring(name.LastIndexOfAny(new[] { '\\', '/' }) + 1).Trim();
 
             if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
                 name = name.Substring(0, name.Length - 4).TrimEnd();
+
+            if (name.Length == 0 || name.Length > MaxProcessNameLength)
+                return null;
 
             return name.ToLowerInvariant();
         }

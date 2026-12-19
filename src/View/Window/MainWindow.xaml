@@ -35,6 +35,14 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Width" Value="18" />
         </Style>
+        <!-- A long name is cut with "…" so the remove button always stays inside the list -->
+        <Style x:Key="ProcessChipText" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource TextBodySm}">
+            <Setter Property="Foreground" Value="{DynamicResource OnSurface}" />
+            <Setter Property="Text" Value="{Binding}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="ToolTip" Value="{Binding}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
         <Style x:Key="ProcessChip" TargetType="{x:Type Border}">
             <Setter Property="Background" Value="{DynamicResource SecondaryBackground}" />
             <Setter Property="BorderBrush" Value="{DynamicResource OutlineVariant}" />
@@ -55,7 +63,7 @@
         <Style x:Key="FieldLabel" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource TextLabelSm}">
             <Setter Property="Foreground" Value="{DynamicResource OnSurfaceVariant}" />
             <Setter Property="Margin" Value="0, 0, 0, 4" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <!-- A label in front of a field (Tray Icon tab) -->
         <Style x:Key="RowLabel" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -257,6 +265,7 @@
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding DisplayName}"
+                                               TextTrimming="CharacterEllipsis"
                                                ToolTip="{Binding Description}"
                                                VerticalAlignment="Center" />
                                 </DataTemplate>
@@ -380,7 +389,7 @@
                                         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
                                         <Setter Property="ToolTip">
                                             <Setter.Value>
-                                                <ToolTip MaxWidth="320">
+                                                <ToolTip>
                                                     <TextBlock Text="{Binding ToolTip}"
                                                                TextWrapping="Wrap" />
                                                 </ToolTip>
@@ -664,17 +673,15 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Border Style="{StaticResource ProcessChip}">
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Foreground="{DynamicResource OnSurface}"
-                                                                           Style="{StaticResource TextBodySm}"
-                                                                           Text="{Binding}"
-                                                                           VerticalAlignment="Center" />
-                                                                <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).Remove}"
+                                                            <DockPanel>
+                                                                <Button DockPanel.Dock="Right"
+                                                                        AutomationProperties.Name="{Binding Path=(local:Localizer.String).Remove}"
                                                                         Command="{Binding MainViewModel.RemoveProcessFromStartListCommand, Source={StaticResource ViewModelLocator}}"
                                                                         CommandParameter="{Binding}"
                                                                         Style="{StaticResource ChipRemoveButton}"
                                                                         ToolTip="{Binding Path=(local:Localizer.String).Remove}" />
-                                                            </StackPanel>
+                                                                <TextBlock Style="{StaticResource ProcessChipText}" />
+                                                            </DockPanel>
                                                         </Border>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
@@ -748,17 +755,15 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Border Style="{StaticResource ProcessChip}">
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Foreground="{DynamicResource OnSurface}"
-                                                                           Style="{StaticResource TextBodySm}"
-                                                                           Text="{Binding}"
-                                                                           VerticalAlignment="Center" />
-                                                                <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).Remove}"
+                                                            <DockPanel>
+                                                                <Button DockPanel.Dock="Right"
+                                                                        AutomationProperties.Name="{Binding Path=(local:Localizer.String).Remove}"
                                                                         Command="{Binding MainViewModel.RemoveProcessFromExclusionListCommand, Source={StaticResource ViewModelLocator}}"
                                                                         CommandParameter="{Binding}"
                                                                         Style="{StaticResource ChipRemoveButton}"
                                                                         ToolTip="{Binding Path=(local:Localizer.String).Remove}" />
-                                                            </StackPanel>
+                                                                <TextBlock Style="{StaticResource ProcessChipText}" />
+                                                            </DockPanel>
                                                         </Border>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
@@ -1162,8 +1167,10 @@
                                                         <TextBlock Foreground="{DynamicResource SecondaryDisabled}"
                                                                    Grid.Column="1"
                                                                    Margin="8, 0, 0, 0"
+                                                                   MinWidth="32"
                                                                    Style="{StaticResource TextMonoSm}"
                                                                    Text="{Binding CountText}"
+                                                                   TextAlignment="Right"
                                                                    VerticalAlignment="Center" />
                                                         <TextBlock Foreground="{DynamicResource OnSurfaceVariant}"
                                                                    Grid.Column="2"
@@ -1186,13 +1193,14 @@
                                                             </AutomationProperties.Name>
                                                             <TextBlock Text="{Binding Path=(local:Localizer.String).ProtectApp}" />
                                                         </CheckBox>
+                                                        <!-- An icon, so long translations and large text leave the name column its room -->
                                                         <Button Command="{Binding FreeCommand}"
-                                                                ToolTip="{Binding FreeToolTip}"
-                                                                ToolTipService.ShowOnDisabled="True"
-                                                                Content="{Binding Path=(local:Localizer.String).FreeAppMemory}"
                                                                 Grid.Column="4"
                                                                 Margin="8, 0, 0, 0"
-                                                                Padding="10, 2, 10, 3"
+                                                                Style="{StaticResource OutlinedIconButton}"
+                                                                Tag="{StaticResource IconCleaningServices}"
+                                                                ToolTip="{Binding FreeToolTip}"
+                                                                ToolTipService.ShowOnDisabled="True"
                                                                 VerticalAlignment="Center"
                                                                 x:Name="FreeButton">
                                                             <AutomationProperties.Name>
@@ -1247,87 +1255,53 @@
                 <GroupBox Grid.Row="0"
                           Header="{Binding PhysicalMemoryHeader}"
                           KeyboardNavigation.TabNavigation="None">
+                    <!-- Free keeps its natural width (at most half) on the right and used takes the rest; each wraps instead of being cut in compact mode or with long translations -->
                     <Grid VerticalAlignment="Center">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <ProgressBar Grid.Column="0"
-                                     Grid.ColumnSpan="5"
-                                     Grid.Row="0"
+                        <ProgressBar Grid.Row="0"
                                      Margin="0, 0, 0, 6"
                                      Maximum="100"
                                      Minimum="0"
                                      Style="{StaticResource MemoryBar}"
                                      Value="{Binding Computer.Memory.Physical.Used.Percentage}"
                                      VerticalAlignment="Center" />
-                        <Border Background="{DynamicResource MemoryBarIndicatorBackground}"
-                                BorderThickness="0"
-                                CornerRadius="{StaticResource PillCornerRadius}"
-                                Grid.Column="0"
-                                Grid.Row="1"
-                                Height="10"
-                                Margin="0, 0, 6, 0"
-                                VerticalAlignment="Center"
-                                Width="10" />
-                        <StackPanel Grid.Column="1"
-                                    Grid.Row="1"
-                                    Orientation="Horizontal"
-                                    VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Path=(local:Localizer.String).Used}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text=" | "
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Physical.Used.Value, Converter={StaticResource StringFormatConverter}, ConverterParameter={}{0:0.#}}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text=" "
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Physical.Used.Unit}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text=" ("
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Physical.Used.Percentage}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="%)"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                        <Border Background="{DynamicResource MemoryBarTrackBackground}"
-                                BorderThickness="0"
-                                CornerRadius="{StaticResource PillCornerRadius}"
-                                Grid.Column="3"
-                                Grid.Row="1"
-                                Height="10"
-                                Margin="16, 0, 6, 0"
-                                VerticalAlignment="Center"
-                                Width="10" />
-                        <StackPanel Grid.Column="4"
-                                    Grid.Row="1"
-                                    Orientation="Horizontal"
-                                    VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Path=(local:Localizer.String).Free}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text=" | "
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Physical.Free.Value, Converter={StaticResource StringFormatConverter}, ConverterParameter={}{0:0.#}}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text=" "
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Physical.Free.Unit}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text=" ("
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Physical.Free.Percentage}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="%)"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
+                        <DockPanel Grid.Row="1"
+                                   LastChildFill="True">
+                            <DockPanel DockPanel.Dock="Right"
+                                       Margin="16, 0, 0, 0">
+                                <DockPanel.MaxWidth>
+                                    <MultiBinding Converter="{StaticResource PercentageToWidthConverter}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType={x:Type DockPanel}}" />
+                                        <Binding Source="50" />
+                                    </MultiBinding>
+                                </DockPanel.MaxWidth>
+                                <Border Background="{DynamicResource MemoryBarTrackBackground}"
+                                        BorderThickness="0"
+                                        CornerRadius="{StaticResource PillCornerRadius}"
+                                        DockPanel.Dock="Left"
+                                        Height="10"
+                                        Margin="0, 0, 6, 0"
+                                        VerticalAlignment="Center"
+                                        Width="10" />
+                                <TextBlock TextWrapping="Wrap"
+                                           VerticalAlignment="Center"><Run Text="{Binding Path=(local:Localizer.String).Free, Mode=OneWay}" /><Run Text=" | " /><Run Text="{Binding Computer.Memory.Physical.Free.Value, Converter={StaticResource StringFormatConverter}, ConverterParameter={}{0:0.#}, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Computer.Memory.Physical.Free.Unit, Mode=OneWay}" /><Run Text=" (" /><Run Text="{Binding Computer.Memory.Physical.Free.Percentage, Mode=OneWay}" /><Run Text="%)" /></TextBlock>
+                            </DockPanel>
+                            <DockPanel HorizontalAlignment="Left">
+                                <Border Background="{DynamicResource MemoryBarIndicatorBackground}"
+                                        BorderThickness="0"
+                                        CornerRadius="{StaticResource PillCornerRadius}"
+                                        DockPanel.Dock="Left"
+                                        Height="10"
+                                        Margin="0, 0, 6, 0"
+                                        VerticalAlignment="Center"
+                                        Width="10" />
+                                <TextBlock TextWrapping="Wrap"
+                                           VerticalAlignment="Center"><Run Text="{Binding Path=(local:Localizer.String).Used, Mode=OneWay}" /><Run Text=" | " /><Run Text="{Binding Computer.Memory.Physical.Used.Value, Converter={StaticResource StringFormatConverter}, ConverterParameter={}{0:0.#}, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Computer.Memory.Physical.Used.Unit, Mode=OneWay}" /><Run Text=" (" /><Run Text="{Binding Computer.Memory.Physical.Used.Percentage, Mode=OneWay}" /><Run Text="%)" /></TextBlock>
+                            </DockPanel>
+                        </DockPanel>
                     </Grid>
                 </GroupBox>
                 <GroupBox Grid.Row="1"
@@ -1335,87 +1309,53 @@
                           KeyboardNavigation.TabNavigation="None"
                           Margin="0, 8, 0, 0"
                           Visibility="{Binding ShowVirtualMemory, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
+                    <!-- Free keeps its natural width (at most half) on the right and used takes the rest; each wraps instead of being cut in compact mode or with long translations -->
                     <Grid VerticalAlignment="Center">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <ProgressBar Grid.Column="0"
-                                     Grid.ColumnSpan="5"
-                                     Grid.Row="0"
+                        <ProgressBar Grid.Row="0"
                                      Margin="0, 0, 0, 6"
                                      Maximum="100"
                                      Minimum="0"
                                      Style="{StaticResource MemoryBar}"
                                      Value="{Binding Computer.Memory.Virtual.Used.Percentage}"
                                      VerticalAlignment="Center" />
-                        <Border Background="{DynamicResource MemoryBarIndicatorBackground}"
-                                BorderThickness="0"
-                                CornerRadius="{StaticResource PillCornerRadius}"
-                                Grid.Column="0"
-                                Grid.Row="1"
-                                Height="10"
-                                Margin="0, 0, 6, 0"
-                                VerticalAlignment="Center"
-                                Width="10" />
-                        <StackPanel Grid.Column="1"
-                                    Grid.Row="1"
-                                    Orientation="Horizontal"
-                                    VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Path=(local:Localizer.String).Used}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text=" | "
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Virtual.Used.Value, Converter={StaticResource StringFormatConverter}, ConverterParameter={}{0:0.#}}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text=" "
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Virtual.Used.Unit}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text=" ("
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Virtual.Used.Percentage}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="%)"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                        <Border Background="{DynamicResource MemoryBarTrackBackground}"
-                                BorderThickness="0"
-                                CornerRadius="{StaticResource PillCornerRadius}"
-                                Grid.Column="3"
-                                Grid.Row="1"
-                                Height="10"
-                                Margin="16, 0, 6, 0"
-                                VerticalAlignment="Center"
-                                Width="10" />
-                        <StackPanel Grid.Column="4"
-                                    Grid.Row="1"
-                                    Orientation="Horizontal"
-                                    VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Path=(local:Localizer.String).Free}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text=" | "
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Virtual.Free.Value, Converter={StaticResource StringFormatConverter}, ConverterParameter={}{0:0.#}}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text=" "
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Virtual.Free.Unit}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text=" ("
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Virtual.Free.Percentage}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="%)"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
+                        <DockPanel Grid.Row="1"
+                                   LastChildFill="True">
+                            <DockPanel DockPanel.Dock="Right"
+                                       Margin="16, 0, 0, 0">
+                                <DockPanel.MaxWidth>
+                                    <MultiBinding Converter="{StaticResource PercentageToWidthConverter}">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType={x:Type DockPanel}}" />
+                                        <Binding Source="50" />
+                                    </MultiBinding>
+                                </DockPanel.MaxWidth>
+                                <Border Background="{DynamicResource MemoryBarTrackBackground}"
+                                        BorderThickness="0"
+                                        CornerRadius="{StaticResource PillCornerRadius}"
+                                        DockPanel.Dock="Left"
+                                        Height="10"
+                                        Margin="0, 0, 6, 0"
+                                        VerticalAlignment="Center"
+                                        Width="10" />
+                                <TextBlock TextWrapping="Wrap"
+                                           VerticalAlignment="Center"><Run Text="{Binding Path=(local:Localizer.String).Free, Mode=OneWay}" /><Run Text=" | " /><Run Text="{Binding Computer.Memory.Virtual.Free.Value, Converter={StaticResource StringFormatConverter}, ConverterParameter={}{0:0.#}, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Computer.Memory.Virtual.Free.Unit, Mode=OneWay}" /><Run Text=" (" /><Run Text="{Binding Computer.Memory.Virtual.Free.Percentage, Mode=OneWay}" /><Run Text="%)" /></TextBlock>
+                            </DockPanel>
+                            <DockPanel HorizontalAlignment="Left">
+                                <Border Background="{DynamicResource MemoryBarIndicatorBackground}"
+                                        BorderThickness="0"
+                                        CornerRadius="{StaticResource PillCornerRadius}"
+                                        DockPanel.Dock="Left"
+                                        Height="10"
+                                        Margin="0, 0, 6, 0"
+                                        VerticalAlignment="Center"
+                                        Width="10" />
+                                <TextBlock TextWrapping="Wrap"
+                                           VerticalAlignment="Center"><Run Text="{Binding Path=(local:Localizer.String).Used, Mode=OneWay}" /><Run Text=" | " /><Run Text="{Binding Computer.Memory.Virtual.Used.Value, Converter={StaticResource StringFormatConverter}, ConverterParameter={}{0:0.#}, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Computer.Memory.Virtual.Used.Unit, Mode=OneWay}" /><Run Text=" (" /><Run Text="{Binding Computer.Memory.Virtual.Used.Percentage, Mode=OneWay}" /><Run Text="%)" /></TextBlock>
+                            </DockPanel>
+                        </DockPanel>
                     </Grid>
                 </GroupBox>
                 <!-- Actions: in compact mode the preset selector sits next to Optimize -->
@@ -1427,12 +1367,17 @@
                                 Orientation="Horizontal"
                                 VerticalAlignment="Stretch"
                                 Visibility="{Binding CompactMode, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
+                        <!-- Capped widths: this panel grows with its text, and a long preset name or label must leave room for Optimize -->
                         <TextBlock Foreground="{DynamicResource OnSurfaceVariant}"
                                    Margin="0, 0, 8, 0"
+                                   MaxWidth="120"
                                    Style="{StaticResource TextLabelSm}"
                                    Text="{Binding Path=(local:Localizer.String).Presets, Converter={StaticResource UpperCaseConverter}}"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Path=(local:Localizer.String).Presets}"
                                    VerticalAlignment="Center" />
-                        <Grid MinWidth="130"
+                        <Grid MaxWidth="160"
+                              MinWidth="130"
                               ToolTip="{Binding PresetToolTip}"
                               VerticalAlignment="Stretch">
                             <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Presets}"
@@ -1444,6 +1389,7 @@
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding DisplayName}"
+                                                   TextTrimming="CharacterEllipsis"
                                                    ToolTip="{Binding Description}"
                                                    VerticalAlignment="Center" />
                                     </DataTemplate>
@@ -1479,42 +1425,49 @@
                                          Value="{Binding OptimizationProgressValue}"
                                          VerticalAlignment="Stretch"
                                          VerticalContentAlignment="Center" />
-                            <TextBlock FontWeight="Normal"
-                                       Foreground="{DynamicResource SecondaryForeground}"
-                                       HorizontalAlignment="Left"
-                                       Margin="10, 0, 5, 0"
-                                       Text="{Binding OptimizationProgressStep}"
-                                       TextTrimming="CharacterEllipsis"
-                                       VerticalAlignment="Center" />
-                            <StackPanel HorizontalAlignment="Right"
-                                        Margin="5, 0, 10, 0"
-                                        Orientation="Horizontal"
-                                        VerticalAlignment="Center">
+                            <!-- The step gets what the counter leaves, so a long step name is cut instead of running under it -->
+                            <Grid Margin="10, 0, 10, 0"
+                                  VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
                                 <TextBlock FontWeight="Normal"
                                            Foreground="{DynamicResource SecondaryForeground}"
-                                           Text="{Binding OptimizationProgressValue}"
+                                           Grid.Column="0"
+                                           Text="{Binding OptimizationProgressStep}"
+                                           TextTrimming="CharacterEllipsis"
                                            VerticalAlignment="Center" />
-                                <TextBlock FontWeight="Normal"
-                                           Foreground="{DynamicResource SecondaryForeground}"
-                                           Text=" / "
-                                           VerticalAlignment="Center" />
-                                <TextBlock FontWeight="Normal"
-                                           Foreground="{DynamicResource SecondaryForeground}"
-                                           Text="{Binding OptimizationProgressTotal}"
-                                           VerticalAlignment="Center" />
-                                <TextBlock FontWeight="Normal"
-                                           Foreground="{DynamicResource SecondaryForeground}"
-                                           Text=" ("
-                                           VerticalAlignment="Center" />
-                                <TextBlock FontWeight="Normal"
-                                           Foreground="{DynamicResource SecondaryForeground}"
-                                           Text="{Binding OptimizationProgressPercentage}"
-                                           VerticalAlignment="Center" />
-                                <TextBlock FontWeight="Normal"
-                                           Foreground="{DynamicResource SecondaryForeground}"
-                                           Text="%)"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
+                                <StackPanel Grid.Column="1"
+                                            Margin="8, 0, 0, 0"
+                                            Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+                                    <TextBlock FontWeight="Normal"
+                                               Foreground="{DynamicResource SecondaryForeground}"
+                                               Text="{Binding OptimizationProgressValue}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock FontWeight="Normal"
+                                               Foreground="{DynamicResource SecondaryForeground}"
+                                               Text=" / "
+                                               VerticalAlignment="Center" />
+                                    <TextBlock FontWeight="Normal"
+                                               Foreground="{DynamicResource SecondaryForeground}"
+                                               Text="{Binding OptimizationProgressTotal}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock FontWeight="Normal"
+                                               Foreground="{DynamicResource SecondaryForeground}"
+                                               Text=" ("
+                                               VerticalAlignment="Center" />
+                                    <TextBlock FontWeight="Normal"
+                                               Foreground="{DynamicResource SecondaryForeground}"
+                                               Text="{Binding OptimizationProgressPercentage}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock FontWeight="Normal"
+                                               Foreground="{DynamicResource SecondaryForeground}"
+                                               Text="%)"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
                         </Grid>
                     </Grid>
                 </DockPanel>
