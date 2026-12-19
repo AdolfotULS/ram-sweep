@@ -683,9 +683,11 @@ namespace RamSweep
             if (uri == null)
                 return;
 
+            // The app runs elevated, and a browser started elevated next to its normal instance can quit without opening anything: explorer opens it as the user
             using (Process.Start(new ProcessStartInfo
             {
-                FileName = uri.AbsoluteUri,
+                Arguments = "\"" + uri.AbsoluteUri + "\"",
+                FileName = "explorer.exe",
                 UseShellExecute = true
             })) { }
         }

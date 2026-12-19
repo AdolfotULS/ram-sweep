@@ -4,6 +4,13 @@ Version numbers are `major.minor.patch`. A **major** version changes the require
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 4.0.5
+
+**2026-12-19**
+
+- Fixed: right after a new version was published, the automatic update could download the previous one and report that it could not install; it now waits a few minutes and tries again without a warning
+- Fixed: clicking a notification or a link could open nothing, because the browser refused to start with the app's administrator rights; links now open in the browser as the user
+
 ### 4.0.4
 
 **2026-12-19**

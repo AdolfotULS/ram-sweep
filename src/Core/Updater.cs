@@ -215,6 +215,17 @@ namespace RamSweep
                     return;
                 }
 
+                // The version check reads main, which is ahead of the release for the few minutes it takes to publish: try again later, quietly
+                if (AssemblyName.GetAssemblyName(updateInfo.TempFile).Version < updateInfo.NewestVersion)
+                {
+                    Logger.Information("Update postponed: the release is not published yet.");
+
+                    _lastCheck = DateTimeOffset.Now.AddHours(-Constants.App.AutoUpdateInterval).AddMinutes(10);
+                    DeleteTempDirectory(updateInfo);
+                    Reset();
+                    return;
+                }
+
                 string? reason;
 
                 if (!Verify(updateInfo, out reason))
