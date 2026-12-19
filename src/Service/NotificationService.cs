@@ -121,7 +121,6 @@ namespace RamSweep
             _notifyIcon = notifyIcon;
 
             _notifyIcon.BalloonTipClicked += OnBalloonTipClicked;
-            _notifyIcon.BalloonTipClosed += OnBalloonTipClosed;
 
             Initialize();
         }
@@ -834,15 +833,6 @@ namespace RamSweep
             {
                 Logger.Error(ex);
             }
-        }
-
-        /// <summary>
-        /// A closed notification no longer has a link to open
-        /// </summary>
-        private void OnBalloonTipClosed(object sender, EventArgs e)
-        {
-            _notificationLink = null;
-            _notificationOpensApp = false;
         }
 
         /// <summary>

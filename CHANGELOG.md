@@ -4,6 +4,13 @@ Version numbers are `major.minor.patch`. A **major** version changes the require
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 4.0.3
+
+**2026-12-19**
+
+- Fixed: the automatic update failed every time the notification area icon was running, and offered a manual download instead
+- Fixed: clicking a notification in the Action Center after it timed out did nothing; it now opens its page (such as the download page after a failed update)
+
 ### 4.0.2
 
 **2026-12-19**

@@ -1481,6 +1481,13 @@ namespace RamSweep.Test
             }
 
             [Test]
+            public void GetTrayProcessIds_RunningExe_ReturnsItsProcessId()
+            {
+                using (var current = System.Diagnostics.Process.GetCurrentProcess())
+                    Assert.Contains(current.Id, Updater.GetTrayProcessIds(current.MainModule!.FileName));
+            }
+
+            [Test]
             public void RepairUpdatedFileAccess_GivesTheFileItsFolderPermissions()
             {
                 var directory = Path.Combine(Path.GetTempPath(), "RamSweepAcl" + Guid.NewGuid().ToString("N"));
