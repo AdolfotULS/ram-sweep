@@ -356,28 +356,29 @@ namespace RamSweep
         /// </summary>
         /// <param name="trayPath">The tray next to the app.</param>
         /// <returns>Their process IDs.</returns>
-        private static int[] GetTrayProcessIds(string trayPath)
+        internal static int[] GetTrayProcessIds(string trayPath)
         {
             int sessionId;
 
             using (var currentProcess = System.Diagnostics.Process.GetCurrentProcess())
                 sessionId = currentProcess.SessionId;
 
-            return System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(trayPath)).Where(process =>
+            // The Id is read before the process is disposed: a disposed Process throws "No process is associated with this object"
+            return System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(trayPath)).Select(process =>
             {
                 using (process)
                 {
                     try
                     {
-                        return process.SessionId == sessionId && string.Equals(process.MainModule?.FileName, trayPath, StringComparison.OrdinalIgnoreCase);
+                        return process.SessionId == sessionId && string.Equals(process.MainModule?.FileName, trayPath, StringComparison.OrdinalIgnoreCase) ? process.Id : 0;
                     }
                     catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException)
                     {
                         // It exited, or cannot be read
-                        return false;
+                        return 0;
                     }
                 }
-            }).Select(process => process.Id).ToArray();
+            }).Where(id => id != 0).ToArray();
         }
 
         private static void OnStringDownloadCompleted(object sender, DownloadStringCompletedEventArgs e)
