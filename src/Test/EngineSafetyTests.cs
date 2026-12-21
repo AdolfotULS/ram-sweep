@@ -54,6 +54,19 @@ namespace RamSweep.Test
                 CollectionAssert.AreEqual(new[] { 12, 13, 10 }, candidates.Select(candidate => candidate.Process.Id).ToArray());
             }
 
+            [TestCase("vmmem")]
+            [TestCase("VmmemWSL")]
+            [TestCase("Registry")]
+            [TestCase("Secure System")]
+            public void Plan_LeavesMinimalProcessesWithPrivateMemoryOut(string name)
+            {
+                var processes = new[] { Process(20, name, 4000), Process(21, "app", 100) };
+
+                var candidates = TrimPlanner.Plan(processes, new TrimContext(false, Now));
+
+                CollectionAssert.AreEqual(new[] { 21 }, candidates.Select(candidate => candidate.Process.Id).ToArray());
+            }
+
             [Test]
             public void Plan_Manual_OnlyHonorsTheExclusionList()
             {

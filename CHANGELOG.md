@@ -4,6 +4,12 @@ Version numbers are `major.minor.patch`. A **major** version changes the require
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 4.0.7
+
+**2026-12-20**
+
+- Fixed: automatic optimizations (and manual ones with an exclusion list) could trim the memory of virtual machines (Hyper-V, WSL 2 and Docker) and of the registry; that memory went to the page file and the machine slowed down when it was needed again. They are now always left alone
+
 ### 4.0.6
 
 **2026-12-19**

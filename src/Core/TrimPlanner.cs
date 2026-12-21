@@ -93,8 +93,10 @@ namespace RamSweep
         /// </summary>
         internal const double RetrimGrowth = 1.5;
 
-        // "Memory Compression" is the name reported by Process.ProcessName (Windows 10+), "MemCompression" is kept as a fallback
-        private static readonly string[] _memoryCompressionProcessNames = { "Memory Compression", "MemCompression" };
+        // Minimal processes whose working set is private, dirty memory: trimming it sends it to the page file and the owner stalls on hard faults.
+        // "Memory Compression" (Windows 10+, "MemCompression" kept as a fallback) holds the compressed store, "Registry" the registry hives
+        // (the safe mode never flushes them on a timer), "Secure System" the VBS memory, "vmmem"/"VmmemWSL" the RAM of Hyper-V, WSL 2 and Docker VMs.
+        private static readonly string[] _neverTrimmedProcessNames = { "Memory Compression", "MemCompression", "Registry", "Secure System", "vmmem", "VmmemWSL" };
 
         /// <summary>
         /// Automatic runs leave alone processes younger than this.
@@ -164,11 +166,12 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Determines whether a process must never be trimmed: System Idle Process (0), System (4) and Memory Compression.
+        /// Determines whether a process must never be trimmed: System Idle Process (0), System (4), Memory Compression, Registry,
+        /// Secure System and the virtual machine memory hosts (vmmem, VmmemWSL).
         /// </summary>
         internal static bool IsSystemProcess(ProcessEntry process)
         {
-            return process.Id == 0 || process.Id == 4 || _memoryCompressionProcessNames.Contains(process.Name, StringComparer.OrdinalIgnoreCase);
+            return process.Id == 0 || process.Id == 4 || _neverTrimmedProcessNames.Contains(process.Name, StringComparer.OrdinalIgnoreCase);
         }
 
         /// <summary>
