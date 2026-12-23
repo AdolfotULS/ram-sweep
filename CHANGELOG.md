@@ -4,6 +4,12 @@ Version numbers are `major.minor.patch`. A **major** version changes the require
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 4.0.8
+
+**2026-12-22**
+
+- Fixed: on a PC without the Visual C++ runtime the notification-area process could not start; it no longer needs it
+
 ### 4.0.7
 
 **2026-12-20**
